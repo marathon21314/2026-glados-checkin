@@ -2,13 +2,13 @@
 
 看到微信通知「成功 0/1」或「未收到有效 API 响应」，当时能确定的是脚本没读到有效结果。要知道今天签没签，打开官网查当天的积分流水。已经有定时任务的用户，可以用独立工作台核对一次，无需再提交签到。
 
-本教程使用工作台 **0.2.2**。步骤配图保留了 11 月 22 日用 0.2.1 和模拟账号拍摄的界面，新安装时请在扩展管理页确认版本为 **0.2.2**。Chrome 示例的余额是 37，Firefox 示例的余额是 17。只想核对自己账号的读者看前三节即可，NAS 用户可以直接看[容器实验](#container)。
+本教程使用工作台 **0.3.0**。步骤配图保留了 11 月 22 日用 0.2.1 和模拟账号拍摄的界面，新安装时请在扩展管理页确认版本为 **0.3.0**。Chrome 示例的余额是 37，Firefox 示例的余额是 17。只想核对自己账号的读者看前三节即可，NAS 用户可以直接看[容器实验](#container)。
 
-## 一、安装签到工作台 0.2.2
+## 一、安装签到工作台 0.3.0
 
-1. 前往 **[Releases v2026.11.26](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.11.26)** 直接下载 `glados-desk-chromium-0.2.2.zip`（Chrome / Edge）或 `glados-desk-firefox-0.2.2.zip`（Firefox 140+），无需登录即可下载。如浏览器中曾安装旧版 `0.1.x` 插件，请先将其移除。
-2. 解压 `glados-desk-chromium-0.2.2.zip`（首次试用也可以在 Chrome 或 Edge 的头像菜单新建一个独立浏览器配置）。Chrome 在地址栏输入 `chrome://extensions`，Edge 输入 `edge://extensions`。打开「开发者模式」，点击「加载已解压的扩展程序」，选中能直接看到 `manifest.json` 的那层文件夹。看到工作台版本为 0.2.2 且开关已开启，就可以从工具栏的扩展菜单打开它。[Chrome 安装说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world)
-3. Firefox 用户解压 `glados-desk-firefox-0.2.2.zip`，在 Firefox 140 或更新版本打开 `about:debugging#/runtime/this-firefox`，点击「临时载入附加组件」并选择 `manifest.json`。重启 Firefox 后需再次载入。[Mozilla 临时安装说明](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
+1. 前往 **[Releases v2026.12.06](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.12.06)** 直接下载 `glados-desk-chromium-0.3.0.zip`（Chrome / Edge）或 `glados-desk-firefox-0.3.0.zip`（Firefox 140+），无需登录即可下载。如浏览器中曾安装旧版 `0.1.x` 插件，请先将其移除。
+2. 解压 `glados-desk-chromium-0.3.0.zip`（首次试用也可以在 Chrome 或 Edge 的头像菜单新建一个独立浏览器配置）。Chrome 在地址栏输入 `chrome://extensions`，Edge 输入 `edge://extensions`。打开「开发者模式」，点击「加载已解压的扩展程序」，选中能直接看到 `manifest.json` 的那层文件夹。看到工作台版本为 0.3.0 且开关已开启，就可以从工具栏的扩展菜单打开它。[Chrome 安装说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world)
+3. Firefox 用户解压 `glados-desk-firefox-0.3.0.zip`，在 Firefox 140 或更新版本打开 `about:debugging#/runtime/this-firefox`，点击「临时载入附加组件」并选择 `manifest.json`。重启 Firefox 后需再次载入。[Mozilla 临时安装说明](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
 
 ![Chrome 扩展管理页中的加载入口、扩展名称、版本和启用开关](assets/desk-guide/installed.png)
 
@@ -91,6 +91,23 @@ docker run --rm --platform linux/arm64 --network none --read-only glados-ledger-
 ```
 
 **飞牛和群晖分别有什么依据？** @DyeDye-diyung 报告在自己的飞牛系统中使用了修改过的脚本。@Takdrift 询问群晖并表示准备试用，讨论里尚无群晖实机结果。本次容器实验覆盖 Python 运行和账本判断；NAS 面板安装、定时唤醒、官网登录及消息送达仍需要对应设备验证。感谢两位分享使用背景，也感谢 @luckyboychn-ship 提醒本地运行仍可能遇到人工验证。[NAS 讨论 #51](https://github.com/lankerr/2026-glados-checkin/issues/51)
+
+<a id="nas-account"></a>
+
+### 在 NAS 上核对本人账号
+
+在 NAS 上选择只有你能访问的目录保存账号文件。从仓库根目录执行以下命令，创建文件后，用本机编辑器填写 `GLADOS_COOKIE='自己的 Cookie'`。需要指定浏览器标识时另起一行填写 `GLADOS_USER_AGENT='自己的 User-Agent'`。这个文件只供核对流水的容器使用。能管理 Docker 的人也能查看运行中容器的环境变量。
+
+```sh
+export GLADOS_LEDGER_ENV="$HOME/.config/glados-nas/ledger.env"
+(umask 077 && mkdir -p "$(dirname "$GLADOS_LEDGER_ENV")" && touch "$GLADOS_LEDGER_ENV")
+chmod 600 "$GLADOS_LEDGER_ENV"
+vi "$GLADOS_LEDGER_ENV"
+docker compose -p glados-account -f docs/examples/ledger/compose.account.yaml build ledger
+docker compose -p glados-account -f docs/examples/ledger/compose.account.yaml run --rm ledger
+```
+
+查看输出中的北京时间日期和「已确认签到入账」「待确认」「读取失败」账号数。计划任务每次从仓库目录执行最后一条命令，并设置同一个 `GLADOS_LEDGER_ENV` 绝对路径。读到账本后程序即退出。感谢 @badpinkman 提出 NAS 部署需求。[账号 Compose 配置](examples/ledger/compose.account.yaml) · [讨论 #45](https://github.com/lankerr/2026-glados-checkin/issues/45)
 
 ## 五、日报、NixOS 和两条外部 PR
 
